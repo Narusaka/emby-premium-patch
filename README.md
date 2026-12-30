@@ -26,7 +26,7 @@ Emby 判断 Premiere 状态的逻辑集中在两处，补丁各打一处：
 ## 快速开始
 
 ```bash
-git clone <本仓库地址> && cd emby-premium-patch
+git clone https://github.com/Narusaka/emby-premium-patch.git && cd emby-premium-patch
 ./build.sh                        # 产出镜像 emby-premium:latest
 ```
 
