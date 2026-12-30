@@ -1,0 +1,6 @@
+.git
+extract/
+build/
+**/bin/
+**/obj/
+*.patched.dll

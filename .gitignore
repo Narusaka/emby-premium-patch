@@ -1,0 +1,7 @@
+# Emby 的二进制（原版和补丁版）绝不入库
+*.dll
+extract/
+build/
+bin/
+obj/
+*.user
