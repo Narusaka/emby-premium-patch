@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emby Premiere Unlock Patch</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --line: #d0d7de;
+    --code-bg: #f6f8fa; --link: #0969da; --chip: #f6f8fa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d;
+      --code-bg: #161b22; --link: #4493f8; --chip: #161b22;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .bar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    padding: 10px 24px; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+  }
+  .switch { display: inline-flex; padding: 2px; gap: 2px; background: var(--chip); border: 1px solid var(--line); border-radius: 999px; }
+  .switch button {
+    border: 0; cursor: pointer; padding: 5px 15px; border-radius: 999px;
+    background: transparent; color: var(--muted); font: inherit; font-size: 13px;
+    transition: background .15s, color .15s;
+  }
+  .switch button[aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .switch button:hover:not([aria-pressed="true"]) { color: var(--fg); }
+  main { max-width: 800px; margin: 0 auto; padding: 32px 24px 96px; }
+  h1 { font-size: 2em; border-bottom: 1px solid var(--line); padding-bottom: .3em; margin-top: 0; }
+  h2 { font-size: 1.4em; border-bottom: 1px solid var(--line); padding-bottom: .3em; margin-top: 1.8em; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background: var(--code-bg); padding: .2em .4em; border-radius: 6px; font-size: 85%;
+         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  pre { background: var(--code-bg); padding: 16px; overflow-x: auto; border-radius: 8px; }
+  pre code { background: none; padding: 0; font-size: 85%; }
+  ul { padding-left: 1.6em; }
+  li { margin: .35em 0; }
+  strong { font-weight: 600; }
+  .loading { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="switch" role="group" aria-label="Language">
+    <button type="button" data-lang="zh" aria-pressed="true">简体中文</button>
+    <button type="button" data-lang="en" aria-pressed="false">English</button>
+  </div>
+</div>
+
+<main id="content"><p class="loading">加载中… / Loading…</p></main>
+
+<script>
+const FILES = { zh: 'README.zh-CN.md', en: 'README.en.md' };
+const cache = {};
+let current = null;
+
+function detect() {
+  const saved = localStorage.getItem('lang');
+  if (saved === 'zh' || saved === 'en') return saved;
+  return (navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
+async function load(lang) {
+  if (!cache[lang]) {
+    const res = await fetch(FILES[lang], { cache: 'no-cache' });
+    if (!res.ok) throw new Error('failed to load ' + FILES[lang]);
+    // 去掉正文里的 MD 语言切换行，页面上只留顶部的切换器
+    cache[lang] = marked.parse((await res.text()).replace(/^\s*\[[^\]]+\]\([^)]+\)\s*\|\s*\*\*[^*]+\*\*\s*\n/, ''));
+  }
+  return cache[lang];
+}
+
+async function render(lang) {
+  if (lang === current) return;
+  current = lang;
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('.switch button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  document.getElementById('content').innerHTML = await load(lang);
+  localStorage.setItem('lang', lang);
+}
+
+document.querySelectorAll('.switch button').forEach(b =>
+  b.addEventListener('click', () => render(b.dataset.lang)));
+
+render(detect()).catch(err => {
+  document.getElementById('content').innerHTML =
+    '<p>加载失败：' + err.message + '</p><p>Failed to load. ' +
+    '<a href="https://github.com/Narusaka/emby-premium-patch">View on GitHub</a></p>';
+});
+</script>
+
+</body>
+</html>
